@@ -102,11 +102,10 @@ static void atender_peticion(void)
         (uint8_t)(m.corriente & 0xFF), (uint8_t)(m.corriente >> 8),
         m.contador,
     };
-    /* Si una lectura anterior se cortó a medias (un plazo vencido en el
-     * maestro, un cable suelto), sus bytes siguen en la FIFO de transmisión
-     * y saldrían ahora, desalineados. Se descartan antes de preparar los
-     * nuevos. */
-    i2c_slave_reset_tx_fifo(esclavo);
+    /* No se vacía antes la FIFO con i2c_slave_reset_tx_fifo(): esa función
+     * reinicia también la máquina de estados del controlador I2C, y aquí el
+     * maestro está a mitad de la lectura, con SCL retenido. Con la llamada
+     * aquí, en la prueba en placa el control recibía 0xFF en todos los bytes. */
     uint32_t escritos = 0;
     esp_err_t err = i2c_slave_write(esclavo, datos, sizeof datos, &escritos, 10);
     if (err == ESP_OK && escritos == sizeof datos) {

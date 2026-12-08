@@ -471,9 +471,14 @@ El esclavo tiene la prioridad más alta porque, mientras no prepara la
 medida, retiene la línea de reloj y el control espera. Esa espera la limita
 `scl_wait_us` a 3 ms en `componentes/pinza_control/actuador.c`, y el
 controlador I2C del ESP32-S3 la redondea a unos 3,3 ms, que caben en los
-4 ms de la transacción. Antes de preparar cada medida, la tarea vacía la
-FIFO de transmisión, por si una lectura anterior se cortó a medias y dejó
-bytes.
+4 ms de la transacción. El maestro lee siempre los cinco bytes de la
+medida, así que la FIFO de transmisión del esclavo queda vacía al terminar
+cada lectura. La tarea no la vacía con `i2c_slave_reset_tx_fifo()` antes de
+preparar la medida: esa función reinicia también la máquina de estados del
+controlador I2C, y la documentación de ESP-IDF recomienda llamarla cuando el
+maestro ya ha terminado la lectura. Llamada con la lectura en curso, el
+esclavo deja de transmitir y el control recibe 0xFF en todos los bytes, sin
+ningún error en la transacción.
 
 El estado del modelo lo comparten el esclavo, el modelo, el panel y la
 consola. Se protege con una sección crítica porque son unos pocos números
